@@ -134,7 +134,7 @@ function SignupPageContent() {
 
             <p className="mt-2 text-sm leading-6 text-zinc-600">
               {isGardenerIntent
-                ? "Use an email and password. After signing in, add your profile and connect Stripe payouts before taking paid work."
+                ? "Use an email and password. To appear in the public gardener list you must add at least your name and the area you cover. You will also need to connect Stripe before you can be paid."
                 : "Use an email and password. You can complete your profile after signing in."}
             </p>
           </div>

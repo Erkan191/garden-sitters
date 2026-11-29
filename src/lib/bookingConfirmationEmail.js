@@ -1,6 +1,6 @@
-import { Resend } from "resend";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { formatMoney } from "@/lib/marketConfig";
+import { sendWatchMyPlotEmail } from "@/lib/gmailEmail";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -21,15 +21,7 @@ function formatDate(value) {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
-async function send(resend, payload, idempotencyKey) {
-  const { error } = await resend.emails.send(payload, { idempotencyKey });
-  if (error) throw new Error(error.message || "Booking confirmation email failed");
-}
-
 export async function sendBookingConfirmationEmails(bookingId) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("Server is missing RESEND_API_KEY");
-
   const supabase = createSupabaseAdminClient();
   if (!supabase) throw new Error("Server is missing Supabase admin environment variables");
 
@@ -71,8 +63,6 @@ export async function sendBookingConfirmationEmails(bookingId) {
   const dateRange = `${formatDate(request.start_date)} to ${formatDate(request.end_date)}`;
   const termsVersion = booking.terms_version || "current";
   const policyVersion = booking.cancellation_policy_version || "current";
-  const domain = process.env.RESEND_EMAIL_DOMAIN || "watchmyplot.com";
-  const from = `Watch My Plot bookings <bookings@${domain}>`;
   const termsUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.watchmyplot.com"}/terms`;
   const common = [
     "Watch My Plot is operated by Free Life Ventures Ltd (company number 17547215).",
@@ -119,29 +109,24 @@ export async function sendBookingConfirmationEmails(bookingId) {
         .join("")}
     </div>`;
 
-  const resend = new Resend(apiKey);
   await Promise.all([
-    send(
-      resend,
-      {
-        from,
-        to: [ownerEmail],
-        subject: `Booking confirmed: ${request.title}`,
-        text: ownerText,
-        html: htmlFromText(ownerText),
-      },
-      `booking-confirmation-owner-${booking.id}-${termsVersion}`
-    ),
-    send(
-      resend,
-      {
-        from,
-        to: [gardenerEmail],
-        subject: `Garden job confirmed: ${request.title}`,
-        text: gardenerText,
-        html: htmlFromText(gardenerText),
-      },
-      `booking-confirmation-gardener-${booking.id}-${termsVersion}`
-    ),
+    sendWatchMyPlotEmail({
+      to: [ownerEmail],
+      subject: `Booking confirmed: ${request.title}`,
+      text: ownerText,
+      html: htmlFromText(ownerText),
+      idempotencyKey: `booking-confirmation-owner/${booking.id}/${termsVersion}`,
+      category: "booking_confirmation_owner",
+      userId: booking.owner_id,
+    }),
+    sendWatchMyPlotEmail({
+      to: [gardenerEmail],
+      subject: `Garden job confirmed: ${request.title}`,
+      text: gardenerText,
+      html: htmlFromText(gardenerText),
+      idempotencyKey: `booking-confirmation-gardener/${booking.id}/${termsVersion}`,
+      category: "booking_confirmation_gardener",
+      userId: booking.gardener_id,
+    }),
   ]);
 }

@@ -1,8 +1,6 @@
-import { Resend } from "resend";
+import { sendWatchMyPlotEmail } from "@/lib/gmailEmail";
 
 const DEFAULT_ALERT_EMAIL = "erkan.said22@gmail.com";
-const DEFAULT_EMAIL_DOMAIN = "watchmyplot.com";
-const MAX_SEND_ATTEMPTS = 3;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -21,14 +19,6 @@ function configuredRecipients() {
 }
 
 export async function sendAdminAlert({ subject, heading, fields, idempotencyKey }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    throw new Error("Server is missing RESEND_API_KEY");
-  }
-
-  const domain = process.env.RESEND_EMAIL_DOMAIN || DEFAULT_EMAIL_DOMAIN;
-  const from =
-    process.env.ADMIN_ALERT_FROM || `Watch My Plot alerts <alerts@${domain}>`;
   const recipients = configuredRecipients();
   const rows = fields.filter((field) => field.value !== null && field.value !== undefined);
   const text = [
@@ -52,21 +42,12 @@ export async function sendAdminAlert({ subject, heading, fields, idempotencyKey 
       </table>
     </div>`;
 
-  const resend = new Resend(apiKey);
-  const payload = { from, to: recipients, subject, text, html };
-
-  for (let attempt = 0; attempt < MAX_SEND_ATTEMPTS; attempt += 1) {
-    const { data, error } = await resend.emails.send(payload, { idempotencyKey });
-    if (!error) return data;
-
-    const statusCode = Number(error.statusCode || error.status || 0);
-    const retryable = statusCode === 429 || statusCode >= 500;
-    if (!retryable || attempt === MAX_SEND_ATTEMPTS - 1) {
-      throw new Error(error.message || "Resend could not send the alert");
-    }
-
-    await new Promise((resolve) =>
-      setTimeout(resolve, 500 * 2 ** attempt + Math.floor(Math.random() * 250))
-    );
-  }
+  return sendWatchMyPlotEmail({
+    to: recipients,
+    subject,
+    text,
+    html,
+    idempotencyKey: `admin-alert/${idempotencyKey}`,
+    category: "admin_alert",
+  });
 }

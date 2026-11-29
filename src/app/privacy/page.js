@@ -27,7 +27,7 @@ export default function PrivacyPage() {
             How Watch My Plot uses personal information
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600">
-            Version 2026-11-20-v4. This notice applies to owners, gardeners,
+            Version 2026-11-29-v5. This notice applies to owners, gardeners,
             website visitors and people who contact Watch My Plot.
           </p>
         </section>
@@ -136,7 +136,7 @@ export default function PrivacyPage() {
             Necessary information is shared with the owner or gardener involved in a
             request or booking. Service providers include Supabase for authentication and
             database services, Vercel for hosting and delivery, Stripe for payments and
-            payouts, and Resend for operational email. They process information under
+            payouts, and Google/Gmail for operational email. They process information under
             their own contractual and security obligations.
           </p>
           <p>

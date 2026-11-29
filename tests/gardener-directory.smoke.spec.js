@@ -3,6 +3,12 @@ const { test, expect } = require("@playwright/test");
 const userId = "00000000-0000-4000-8000-000000000001";
 const complete = { id: userId, role: "both", full_name: "Complete Gardener", location: "Enfield", bio: "I care for gardens.", country: "GB", currency: "GBP", signup_role_applied: true, age_confirmed_at: "2026-10-01T00:00:00Z" };
 
+test("gardener signup explains the public listing minimum", async ({ page }) => {
+  await page.goto("/signup?intent=gardener");
+  await expect(page.getByText(/must add at least your name and the area you cover/i)).toBeVisible();
+  await expect(page.getByText(/connect Stripe before you can be paid/i)).toBeVisible();
+});
+
 test("directory requires a gardener role, name and area, but not a bio", async ({ page }) => {
   await page.route("**/rest/v1/profiles?**", async (route) => {
     expect(new URL(route.request().url()).searchParams.get("role")).toBe("in.(gardener,both)");
